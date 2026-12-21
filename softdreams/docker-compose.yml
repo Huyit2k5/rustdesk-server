@@ -1,0 +1,30 @@
+# Server hỗ trợ từ xa Softdreams (production, Linux).
+# Chạy trong thư mục softdreams/: cp .env.example .env && docker compose up -d
+services:
+  hbbs:
+    image: ${SD_IMAGE:-ghcr.io/huyit2k5/rustdesk-server-sd:latest}
+    build:
+      context: ..
+      dockerfile: softdreams/Dockerfile
+    container_name: sd-hbbs
+    # -k _ : chỉ nhận client có đúng public key của server.
+    command: hbbs -r ${SD_RELAY_HOST:?đặt SD_RELAY_HOST trong .env}:21117 -k _
+    environment:
+      SD_CODE_PREFIX: ${SD_CODE_PREFIX:-SD}
+      SD_CODE_IDLE_SECS: ${SD_CODE_IDLE_SECS:-120}
+    volumes:
+      - ./data:/data
+    # Host network để hbbs thấy IP thật của máy khách (cần cho NAT/hole punching).
+    network_mode: host
+    depends_on:
+      - hbbr
+    restart: unless-stopped
+
+  hbbr:
+    image: ${SD_IMAGE:-ghcr.io/huyit2k5/rustdesk-server-sd:latest}
+    container_name: sd-hbbr
+    command: hbbr -k _
+    volumes:
+      - ./data:/data
+    network_mode: host
+    restart: unless-stopped
