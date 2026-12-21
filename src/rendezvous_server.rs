@@ -466,8 +466,10 @@ impl RendezvousServer {
                                         peer.info.ip,
                                         peer.pk,
                                     );
-                                    drop(peer);
-                                    return send_rk_res(socket, addr, UUID_MISMATCH).await;
+                                    if !crate::softdreams::may_take_over(&id, peer.last_reg_time.elapsed()) {
+                                        drop(peer);
+                                        return send_rk_res(socket, addr, UUID_MISMATCH).await;
+                                    }
                                 }
                             } else {
                                 log::warn!(
@@ -476,8 +478,12 @@ impl RendezvousServer {
                                     rk.uuid,
                                     peer.uuid
                                 );
-                                drop(peer);
-                                return send_rk_res(socket, addr, UUID_MISMATCH).await;
+                                // Softdreams: a session code goes to the next machine once idle.
+                                if !crate::softdreams::may_take_over(&id, peer.last_reg_time.elapsed()) {
+                                    drop(peer);
+                                    return send_rk_res(socket, addr, UUID_MISMATCH).await;
+                                }
+                                log::info!("Softdreams code {} taken over by a new machine", id);
                             }
                             let ip_changed = peer.info.ip != ip;
                             (

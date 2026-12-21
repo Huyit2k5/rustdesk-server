@@ -115,6 +115,10 @@ impl PeerMap {
                 w.guid.clone(),
             )
         };
+        // Softdreams session codes live in memory only, so they can be reissued.
+        if crate::softdreams::is_code_id(&id) {
+            return register_pk_response::Result::OK;
+        }
         if guid.is_empty() {
             match self.db.insert_peer(&id, &uuid, &pk, &info_str).await {
                 Err(err) => {
